@@ -1,0 +1,72 @@
+{
+  "film_r1": {
+    "bottleneck_dim": 1.0,
+    "FM MSE": 0.1686725616455078,
+    "permuted-x MSE": 5.91612434387207,
+    "x-use ratio": 35.074610156841906,
+    "ARI (5-means on x)": 0.9556988892831291,
+    "NMI": 0.9432857752263584,
+    "1D silhouette": 0.7858836650848389,
+    "model parameters": 73219
+  },
+  "film_r2": {
+    "bottleneck_dim": 2.0,
+    "FM MSE": 0.049545105546712875,
+    "permuted-x MSE": 8.061930656433105,
+    "x-use ratio": 162.71901265468156,
+    "ARI (5-means on x)": 0.811543344135738,
+    "NMI": 0.8463902415038518,
+    "1D silhouette": 0.7612641453742981,
+    "model parameters": 74308
+  },
+  "film_r4": {
+    "bottleneck_dim": 4.0,
+    "FM MSE": 0.03402458876371384,
+    "permuted-x MSE": 8.62417221069336,
+    "x-use ratio": 253.46881546708863,
+    "ARI (5-means on x)": 0.9361390907883416,
+    "NMI": 0.9254099283265452,
+    "1D silhouette": 0.7397247552871704,
+    "model parameters": 76486
+  },
+  "film_r8": {
+    "bottleneck_dim": 8.0,
+    "FM MSE": 0.03948192298412323,
+    "permuted-x MSE": 8.607603073120117,
+    "x-use ratio": 218.01377497700585,
+    "ARI (5-means on x)": 0.9410065548047989,
+    "NMI": 0.9305925982156271,
+    "1D silhouette": 0.7434981465339661,
+    "model parameters": 80842
+  },
+  "film_r16": {
+    "bottleneck_dim": 16.0,
+    "FM MSE": 0.04649018496274948,
+    "permuted-x MSE": 8.553736686706543,
+    "x-use ratio": 183.99016251624448,
+    "ARI (5-means on x)": 0.9313285233941835,
+    "NMI": 0.9177824510777933,
+    "1D silhouette": 0.7426863312721252,
+    "model parameters": 89554
+  },
+  "unrestricted": {
+    "bottleneck_dim": NaN,
+    "FM MSE": 0.07332158088684082,
+    "permuted-x MSE": 8.068999290466309,
+    "x-use ratio": 110.04944510020063,
+    "ARI (5-means on x)": 0.8502561475153014,
+    "NMI": 0.8652400591765027,
+    "1D silhouette": 0.7227760553359985,
+    "model parameters": 50562
+  },
+  "no_latent": {
+    "bottleneck_dim": NaN,
+    "FM MSE": 2.3124353885650635,
+    "permuted-x MSE": 2.3124353885650635,
+    "x-use ratio": 1.0,
+    "ARI (5-means on x)": NaN,
+    "NMI": NaN,
+    "1D silhouette": NaN,
+    "model parameters": 50306
+  }
+}
