@@ -1,9 +1,0 @@
-training linear
-training additive_mlp
-training black_box
-              FM MSE  permuted-x MSE  x-use ratio  ARI (5-means on x)    NMI  1D silhouette
-model                                                                                      
-linear         2.056           5.703        2.774               0.552  0.637          0.661
-additive_mlp   0.046           7.968      173.408               0.917  0.900          0.710
-black_box      0.272           8.182       30.105               0.484  0.619          0.569
-saved to /mnt/data/latent_transport_fm/outputs

@@ -1,26 +1,38 @@
 {
   "linear": {
-    "FM MSE": 2.0557403564453125,
-    "permuted-x MSE": 5.702997207641602,
-    "x-use ratio": 2.7741816663573946,
-    "ARI (5-means on x)": 0.552441344010894,
-    "NMI": 0.636706208536818,
-    "1D silhouette": 0.6606667637825012
+    "FM MSE": 2.0295026302337646,
+    "permuted-x MSE": 6.074747085571289,
+    "x-use ratio": 2.9932196170012255,
+    "ARI (5-means on x)": 0.5321150302531428,
+    "NMI": 0.6467237232309688,
+    "cluster accuracy": 0.7048,
+    "petal R2": 0.9289057196257146,
+    "true-petal silhouette": 0.21804310381412506,
+    "min gap / pooled SD": 0.632794884914167,
+    "5-means silhouette": 0.6124005317687988
   },
   "additive_mlp": {
-    "FM MSE": 0.045946985483169556,
-    "permuted-x MSE": 7.9675703048706055,
-    "x-use ratio": 173.4079008902366,
-    "ARI (5-means on x)": 0.9168875953120028,
-    "NMI": 0.9004590728190297,
-    "1D silhouette": 0.7096074223518372
+    "FM MSE": 0.023395255208015442,
+    "permuted-x MSE": 8.04597282409668,
+    "x-use ratio": 343.9147276897433,
+    "ARI (5-means on x)": 0.35105178309371776,
+    "NMI": 0.49570191760355325,
+    "cluster accuracy": 0.5432,
+    "petal R2": 0.22895898619387434,
+    "true-petal silhouette": 0.02681046351790428,
+    "min gap / pooled SD": 0.11117344014086898,
+    "5-means silhouette": 0.6536837220191956
   },
   "black_box": {
-    "FM MSE": 0.271778404712677,
-    "permuted-x MSE": 8.181975364685059,
-    "x-use ratio": 30.10531824018545,
-    "ARI (5-means on x)": 0.4837761645500867,
-    "NMI": 0.6189450304479136,
-    "1D silhouette": 0.5685572028160095
+    "FM MSE": 0.015017158351838589,
+    "permuted-x MSE": 6.787207126617432,
+    "x-use ratio": 451.9634785489531,
+    "ARI (5-means on x)": 0.9568351790498661,
+    "NMI": 0.9446162096326058,
+    "cluster accuracy": 0.9824,
+    "petal R2": 0.8958903506018543,
+    "true-petal silhouette": 0.6524852514266968,
+    "min gap / pooled SD": 1.1791137677955812,
+    "5-means silhouette": 0.7141643166542053
   }
 }

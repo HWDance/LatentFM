@@ -1,69 +1,70 @@
 import argparse
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import numpy as np
 import pandas as pd
-import torch
 
-from latent_transport_fm import make_five_petals, TrainConfig, train_model, fm_mse, latent_clustering_metrics
+
+
+def run_one(root, outdir, name, kind, args):
+    env = os.environ.copy()
+    src = str(root / 'src')
+    env['PYTHONPATH'] = src + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
+    env['OMP_NUM_THREADS'] = '1'
+    env['MKL_NUM_THREADS'] = '1'
+    env['OPENBLAS_NUM_THREADS'] = '1'
+    cmd = [sys.executable, str(root / 'scripts' / '_train_one.py'),
+           '--kind', kind, '--name', name,
+           '--steps', str(args.steps), '--n-per-cluster', str(args.n_per_cluster),
+           '--batch-size', str(args.batch_size), '--seed', str(args.seed),
+           '--eval-pairs', str(args.eval_pairs), '--outdir', str(outdir)]
+    print('training', name, flush=True)
+    subprocess.run(cmd, check=True, env=env)
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--steps', type=int, default=1000)
-    p.add_argument('--n-per-cluster', type=int, default=100)
+    p.add_argument('--steps', type=int, default=10000)
+    p.add_argument('--n-per-cluster', type=int, default=500)
     p.add_argument('--batch-size', type=int, default=256)
     p.add_argument('--seed', type=int, default=1)
+    p.add_argument('--eval-pairs', type=int, default=10000)
     p.add_argument('--outdir', type=Path, default=Path('outputs'))
     args = p.parse_args()
 
-    torch.set_num_threads(2)
-    try:
-        torch.set_num_interop_threads(1)
-    except RuntimeError:
-        pass
+    root = Path(__file__).resolve().parents[1]
     args.outdir.mkdir(parents=True, exist_ok=True)
+    arrays = None
+    rows, cp_frames = [], []
 
-    y, labels = make_five_petals(n_per_cluster=args.n_per_cluster, seed=0)
-    arrays = {'Y': y.cpu().numpy(), 'labels': labels.cpu().numpy()}
-    rows = []
-
-    for kind in ['linear', 'additive_mlp', 'black_box']:
-        print(f'training {kind}', flush=True)
-        model, latents, history = train_model(
-            y, kind,
-            TrainConfig(steps=args.steps, batch_size=args.batch_size, seed=args.seed, log_every=max(50,args.steps//10))
-        )
-        x = latents().detach().cpu().numpy()
-        metrics = latent_clustering_metrics(x, labels.cpu().numpy(), k=5, seed=0)
-        base = fm_mse(y, model, latents, n_pairs=3000, seed=123)
-        perm = fm_mse(y, model, latents, n_pairs=3000, seed=123, permute_latents=True)
-        rows.append({
-            'model': kind,
-            'FM MSE': base,
-            'permuted-x MSE': perm,
-            'x-use ratio': perm/base,
-            'ARI (5-means on x)': metrics['ARI'],
-            'NMI': metrics['NMI'],
-            '1D silhouette': metrics['silhouette'],
-        })
-        arrays[f'x_{kind}'] = x
-        arrays[f'history_{kind}'] = np.asarray(history, dtype=float)
-        torch.save({'model': model.state_dict(), 'latents': latents.state_dict()}, args.outdir/f'{kind}_checkpoint.pt')
-        if kind == 'additive_mlp':
-            grid = torch.linspace(0.001,3.999,500)
-            with torch.no_grad():
-                curve = model.embed(grid).cpu().numpy()
-            curve = curve - curve.mean(0,keepdims=True) + y.mean(0).cpu().numpy()[None,:]
-            arrays['additive_grid'] = grid.numpy()
-            arrays['additive_curve'] = curve
+    for name, kind in [('linear','linear'), ('additive_mlp','additive_mlp'), ('black_box','black_box')]:
+        run_one(root, args.outdir, name, kind, args)
+        final = json.loads((args.outdir / f'{name}_final.json').read_text())
+        final.pop('train minibatch FM MSE', None); final.pop('step', None); final.pop('model parameters', None)
+        rows.append({'model': name, **final})
+        c = pd.read_csv(args.outdir / f'{name}_checkpoints.csv'); c.insert(0, 'model', name); cp_frames.append(c)
+        z = np.load(args.outdir / f'{name}_run.npz')
+        if arrays is None:
+            arrays = {'Y': z['Y'], 'labels': z['labels']}
+        arrays[f'x_{name}'] = z['x']; arrays[f'history_{name}'] = z['history']
+        if name == 'additive_mlp':
+            arrays['additive_grid'] = z['additive_grid']; arrays['additive_curve'] = z['additive_curve']
 
     df = pd.DataFrame(rows).set_index('model')
-    df.to_csv(args.outdir/'demo_metrics.csv')
-    (args.outdir/'demo_metrics.json').write_text(json.dumps(df.to_dict(orient='index'), indent=2))
-    np.savez(args.outdir/'demo_arrays.npz', **arrays)
-    print(df.round(3).to_string(), flush=True)
+    cp_df = pd.concat(cp_frames, ignore_index=True)
+    df.to_csv(args.outdir / 'demo_metrics.csv')
+    cp_df.to_csv(args.outdir / 'demo_checkpoint_metrics.csv', index=False)
+    (args.outdir / 'demo_metrics.json').write_text(json.dumps(df.to_dict(orient='index'), indent=2))
+    np.savez(args.outdir / 'demo_arrays.npz', **arrays)
+    for name in ['linear','additive_mlp','black_box']:
+        for suffix in ['_run.npz','_final.json','_checkpoints.csv']:
+            (args.outdir / f'{name}{suffix}').unlink(missing_ok=True)
+    print(df.round(4).to_string(), flush=True)
     print('saved to', args.outdir.resolve(), flush=True)
+
 
 if __name__ == '__main__':
     main()

@@ -2,7 +2,7 @@ import math
 import torch
 
 
-def make_five_petals(n_per_cluster=200, radius=2.0, radial_std=0.22,
+def make_five_petals(n_per_cluster=500, radius=2.0, radial_std=0.22,
                      angular_std=0.055, twist=1.15, seed=0, device='cpu'):
     """Five curved radial clusters ('petals') in R^2.
 

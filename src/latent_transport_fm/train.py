@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-import copy
 import torch
 import torch.nn.functional as F
 from .models import LearnableLatents, MODELS
@@ -7,8 +6,8 @@ from .models import LearnableLatents, MODELS
 
 @dataclass
 class TrainConfig:
-    steps: int = 4000
-    batch_size: int = 512
+    steps: int = 10000
+    batch_size: int = 256
     lr_model: float = 2e-3
     lr_latent: float = 2e-2
     weight_decay: float = 1e-6
@@ -24,7 +23,14 @@ def _sample_pairs(n, batch_size, generator, device):
     return i, j
 
 
-def train_model(y, kind, config=TrainConfig(), model_kwargs=None):
+def train_model(y, kind, config=TrainConfig(), model_kwargs=None,
+                checkpoint_steps=None, checkpoint_callback=None):
+    """Train one model and optionally evaluate fixed diagnostics at checkpoints.
+
+    The final 5k iterate is returned. We deliberately do not restore the
+    lowest training-minibatch checkpoint: that older behavior was noisy and
+    unsuitable for convergence analysis.
+    """
     device = y.device
     n = len(y)
     torch.manual_seed(config.seed)
@@ -36,9 +42,16 @@ def train_model(y, kind, config=TrainConfig(), model_kwargs=None):
         {'params': latents.parameters(), 'lr': config.lr_latent},
     ], weight_decay=config.weight_decay)
     gen = torch.Generator(device=device).manual_seed(config.seed + 123)
+
+    if checkpoint_steps is None:
+        checkpoint_steps = list(range(config.log_every, config.steps + 1, config.log_every))
+    checkpoint_steps = sorted(set(int(s) for s in checkpoint_steps if 1 <= int(s) <= config.steps))
+    if config.steps not in checkpoint_steps:
+        checkpoint_steps.append(config.steps)
+    checkpoint_set = set(checkpoint_steps)
+
     history = []
-    best = None
-    best_loss = float('inf')
+    checkpoint_metrics = []
     for step in range(1, config.steps + 1):
         i, j = _sample_pairs(n, config.batch_size, gen, device)
         t = torch.rand(config.batch_size, generator=gen, device=device)
@@ -52,16 +65,16 @@ def train_model(y, kind, config=TrainConfig(), model_kwargs=None):
         loss.backward()
         torch.nn.utils.clip_grad_norm_(list(model.parameters()) + list(latents.parameters()), 10.0)
         opt.step()
-        if step % config.log_every == 0 or step == 1:
-            val = float(loss.detach())
-            history.append((step, val))
-            if val < best_loss:
-                best_loss = val
-                best = (copy.deepcopy(model.state_dict()), copy.deepcopy(latents.state_dict()))
-    if best is not None:
-        model.load_state_dict(best[0])
-        latents.load_state_dict(best[1])
-    return model, latents, history
+
+        if step == 1 or step % config.log_every == 0 or step in checkpoint_set:
+            history.append((step, float(loss.detach())))
+        if step in checkpoint_set:
+            row = {'step': step, 'train minibatch FM MSE': float(loss.detach())}
+            if checkpoint_callback is not None:
+                row.update(checkpoint_callback(model, latents, step))
+            checkpoint_metrics.append(row)
+
+    return model, latents, history, checkpoint_metrics
 
 
 @torch.no_grad()
